@@ -22,6 +22,9 @@
   --muted:#6b5d45;
   --line:#c4b08c;
   --danger:#8b1a1a;
+  --xred:#a4262c;
+  --xgreen:#2f5d3f;
+  --xgold:#c8963a;
   --font:Lato,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -87,6 +90,17 @@ input,select{font:inherit;padding:10px;border:1.5px solid var(--line);border-rad
 .prev{display:grid;gap:10px;max-height:40vh;overflow:auto}
 .prev img{width:100%;height:auto;border:1px solid var(--line);background:#fff;display:block}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--sand);padding:10px 16px;border-radius:10px;font-weight:700;z-index:30;max-width:90vw;text-align:center}
+.garland{display:none;height:56px;margin:4px 0 -8px}
+body.xmas .garland{display:block}
+.garland svg{display:block;width:100%;height:100%;overflow:visible}
+.garland .b{animation:twinkle 2.8s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.garland .b{animation:none}}
+.panel{position:relative}
+body.xmas .panel::before{content:"";position:absolute;left:14px;right:14px;top:-9px;height:13px;pointer-events:none;
+  background:
+    radial-gradient(circle at 9px 11px,#fff 7px,transparent 7.5px) 0 0/22px 13px round no-repeat,
+    linear-gradient(#fff,#fff) 0 8px/100% 5px no-repeat}
 #printArea{display:none}
 @media print{
   @page{size:A4;margin:0}
@@ -104,7 +118,7 @@ input,select{font:inherit;padding:10px;border:1.5px solid var(--line);border-rad
 <div class="page">
 <header>
   <div class="brand">
-    <svg viewBox="0 0 100 200" aria-hidden="true"><use href="#leaf"/></svg>
+    <svg viewBox="0 0 401.7 878.3" aria-hidden="true"><use href="#leaf"/></svg>
     <div><b>ETHRION</b><small>BASEMENT</small></div>
   </div>
   <button class="btn small" id="btnToday" type="button">Σήμερα</button>
@@ -112,6 +126,7 @@ input,select{font:inherit;padding:10px;border:1.5px solid var(--line);border-rad
 </header>
 
 <main>
+  <div class="garland" id="garland" aria-hidden="true"></div>
   <div class="monthbar">
     <button id="prev" type="button" aria-label="Προηγούμενος μήνας">‹</button>
     <h2 id="monthTitle"></h2>
@@ -183,15 +198,7 @@ input,select{font:inherit;padding:10px;border:1.5px solid var(--line);border-rad
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <g id="leaf">
-      <path d="M50 3 C84 38 98 105 52 197 L48 197 C2 105 16 38 50 3 Z" fill="currentColor"/>
-      <g fill="none" stroke="#dccbae" stroke-linecap="round" stroke-width="3">
-        <path d="M50 70 V197"/>
-        <path d="M33 62 L50 84 L66 66"/>
-        <path d="M24 100 L50 130 L77 98"/>
-        <path d="M14 126 L50 168 L86 120"/>
-      </g>
-    </g>
+    <path id="leaf" d="M200.7 0.0L194.0 5.3 176.3 22.0 151.3 48.0 133.3 69.0 111.0 98.0 88.3 131.7 73.7 156.7 56.3 190.3 48.7 207.3 40.3 227.3 28.3 260.7 19.3 291.3 11.3 325.7 6.3 354.0 2.3 386.7 0.0 426.7 0.0 461.3 1.7 490.7 4.3 517.3 8.3 543.7 15.3 578.0 21.0 600.3 30.7 631.7 39.3 655.7 52.3 686.7 64.3 711.3 81.0 741.7 95.7 765.3 114.0 791.7 135.3 819.0 153.3 839.7 182.7 869.7 191.3 877.7 192.3 878.0 193.0 871.0 192.7 862.3 195.3 635.3 59.0 482.3 59.7 482.0 194.7 618.0 195.7 617.7 197.0 481.3 92.7 362.0 93.3 361.7 195.7 463.3 197.0 464.0 197.7 449.3 198.7 331.7 137.3 258.0 138.0 257.7 188.0 305.3 198.0 314.7 199.0 314.7 200.0 245.0 199.7 234.7 200.0 217.0 200.7 215.7 201.3 217.0 202.7 315.7 232.0 291.7 266.0 262.7 267.7 261.7 268.3 262.0 202.7 331.7 204.0 467.0 205.3 467.3 314.7 371.3 315.3 371.0 315.7 371.7 209.7 478.3 204.3 484.3 206.0 618.3 207.3 618.0 343.7 496.0 349.3 491.3 350.0 492.0 206.0 635.0 208.7 877.3 209.7 878.0 235.0 853.7 256.3 830.3 276.0 806.7 296.0 779.7 316.0 749.0 329.0 726.7 344.0 697.3 356.0 670.7 366.0 645.3 376.0 615.3 384.0 586.7 392.0 549.7 397.0 517.3 399.7 491.0 401.3 461.3 401.3 422.7 399.7 394.7 396.7 365.7 391.0 330.7 385.0 303.0 375.3 268.0 368.0 246.0 355.3 213.3 342.0 184.0 327.3 156.0 313.0 131.7 298.3 109.3 282.0 86.7 263.7 63.7 236.3 33.3 211.3 9.0Z" fill="currentColor"/>
   </defs>
 </svg>
 
@@ -335,8 +342,8 @@ $("ePer").onchange=function(){resetPrev();updCount()};
 $("eList").addEventListener("change",function(){resetPrev();updCount()});
 $("eClose").onclick=function(){$("dlgExp").close()};
 
-var LEAF=null;
-function leafPath(){ if(!LEAF)LEAF=new Path2D("M50 3 C84 38 98 105 52 197 L48 197 C2 105 16 38 50 3 Z"); return LEAF}
+var LEAF=null, LW=401.7, LH=878.3;
+function leafPath(){ if(!LEAF)LEAF=new Path2D("M200.7 0.0L194.0 5.3 176.3 22.0 151.3 48.0 133.3 69.0 111.0 98.0 88.3 131.7 73.7 156.7 56.3 190.3 48.7 207.3 40.3 227.3 28.3 260.7 19.3 291.3 11.3 325.7 6.3 354.0 2.3 386.7 0.0 426.7 0.0 461.3 1.7 490.7 4.3 517.3 8.3 543.7 15.3 578.0 21.0 600.3 30.7 631.7 39.3 655.7 52.3 686.7 64.3 711.3 81.0 741.7 95.7 765.3 114.0 791.7 135.3 819.0 153.3 839.7 182.7 869.7 191.3 877.7 192.3 878.0 193.0 871.0 192.7 862.3 195.3 635.3 59.0 482.3 59.7 482.0 194.7 618.0 195.7 617.7 197.0 481.3 92.7 362.0 93.3 361.7 195.7 463.3 197.0 464.0 197.7 449.3 198.7 331.7 137.3 258.0 138.0 257.7 188.0 305.3 198.0 314.7 199.0 314.7 200.0 245.0 199.7 234.7 200.0 217.0 200.7 215.7 201.3 217.0 202.7 315.7 232.0 291.7 266.0 262.7 267.7 261.7 268.3 262.0 202.7 331.7 204.0 467.0 205.3 467.3 314.7 371.3 315.3 371.0 315.7 371.7 209.7 478.3 204.3 484.3 206.0 618.3 207.3 618.0 343.7 496.0 349.3 491.3 350.0 492.0 206.0 635.0 208.7 877.3 209.7 878.0 235.0 853.7 256.3 830.3 276.0 806.7 296.0 779.7 316.0 749.0 329.0 726.7 344.0 697.3 356.0 670.7 366.0 645.3 376.0 615.3 384.0 586.7 392.0 549.7 397.0 517.3 399.7 491.0 401.3 461.3 401.3 422.7 399.7 394.7 396.7 365.7 391.0 330.7 385.0 303.0 375.3 268.0 368.0 246.0 355.3 213.3 342.0 184.0 327.3 156.0 313.0 131.7 298.3 109.3 282.0 86.7 263.7 63.7 236.3 33.3 211.3 9.0Z"); return LEAF}
 function spaced(ctx,v){ if("letterSpacing" in ctx)ctx.letterSpacing=v }
 function fitText(ctx,text,maxW){
   if(ctx.measureText(text).width<=maxW)return text;
@@ -345,18 +352,12 @@ function fitText(ctx,text,maxW){
 }
 function drawLabel(ctx,x,y,w,h,r,per){
   var F='"Lato",system-ui,"Segoe UI",Roboto,sans-serif';
-  var leafH=per===10?17:14, s=leafH/200;
+  var leafH=per===10?17:14, s=leafH/LH;
   var logoW=24, cx=x+4+logoW/2;
   var blockH=leafH+1.8+3.4+3.2, ty=y+(h-blockH)/2;
   ctx.save();
-  ctx.translate(cx-50*s,ty); ctx.scale(s,s);
+  ctx.translate(cx-LW/2*s,ty); ctx.scale(s,s);
   ctx.fillStyle="#000"; ctx.fill(leafPath());
-  ctx.strokeStyle="#fff"; ctx.lineWidth=3.4; ctx.lineCap="round"; ctx.lineJoin="round";
-  [[[50,70],[50,197]],[[33,62],[50,84],[66,66]],[[24,100],[50,130],[77,98]],[[14,126],[50,168],[86,120]]].forEach(function(seg){
-    ctx.beginPath(); ctx.moveTo(seg[0][0],seg[0][1]);
-    for(var i=1;i<seg.length;i++)ctx.lineTo(seg[i][0],seg[i][1]);
-    ctx.stroke();
-  });
   ctx.restore();
   ctx.save();
   ctx.fillStyle="#000"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
@@ -453,6 +454,48 @@ $("bFile").onchange=function(){
   rd.readAsText(f); inp.value="";
 };
 
+function xmasOn(){
+  var q=location.search;
+  if(/[?&]xmas=0/.test(q))return false;
+  if(/[?&]xmas=1/.test(q))return true;
+  var m=now.getMonth(), d=now.getDate();
+  return m===11||(m===0&&d<=6);
+}
+function holly(x,y,flip){
+  var leaf='M0 0L4-5L7-3L11-7L14-3L19-5L21-2L26 0L21 2L19 5L14 3L11 7L7 3L4 5Z';
+  var g='<g transform="translate('+x+' '+y+') scale('+(flip?-1:1)+' 1)">';
+  [[158,1],[212,1],[108,.85]].forEach(function(a){
+    g+='<g transform="rotate('+a[0]+') scale('+a[1]+')"><path d="'+leaf+'" fill="#2f5d3f"/><path d="M2 0L22 0" stroke="#fff" stroke-opacity=".35" stroke-width="1"/></g>';
+  });
+  [[0,0],[-4.5,4.5],[3.5,5]].forEach(function(b){
+    g+='<circle cx="'+b[0]+'" cy="'+b[1]+'" r="3.6" fill="#a4262c"/><circle cx="'+(b[0]-1)+'" cy="'+(b[1]-1.2)+'" r="1" fill="#fff" fill-opacity=".6"/>';
+  });
+  return g+'</g>';
+}
+function buildGarland(){
+  var el=$("garland"); if(!el||!document.body.classList.contains("xmas"))return;
+  var W=Math.round(el.clientWidth)||360, H=56;
+  var n=Math.max(3,Math.round((W-64)/84)), x0=30, x1=W-30, sw=(x1-x0)/n, y0=10, cs=30;
+  var cols=["#a4262c","#c8963a","#2f5d3f","#c8963a"];
+  var wire='M'+x0+' '+y0, bulbs='', k=0;
+  for(var i=0;i<n;i++){
+    var xa=x0+i*sw, xb=xa+sw;
+    wire+='Q'+(xa+sw/2).toFixed(1)+' '+(y0+cs)+' '+xb.toFixed(1)+' '+y0;
+    [0.2,0.5,0.8].forEach(function(t){
+      var bx=xa+t*sw, by=y0+2*(1-t)*t*cs, c=cols[k%cols.length];
+      bulbs+='<g class="b" style="animation-delay:'+((k*0.7)%2.8).toFixed(1)+'s">'+
+        '<circle cx="'+bx.toFixed(1)+'" cy="'+(by+10).toFixed(1)+'" r="9" fill="'+c+'" fill-opacity=".12"/>'+
+        '<rect x="'+(bx-2).toFixed(1)+'" y="'+(by-1).toFixed(1)+'" width="4" height="4.5" rx="1" fill="#33302a"/>'+
+        '<ellipse cx="'+bx.toFixed(1)+'" cy="'+(by+9).toFixed(1)+'" rx="3.8" ry="5.4" fill="'+c+'"/>'+
+        '<ellipse cx="'+(bx-1.2).toFixed(1)+'" cy="'+(by+7.4).toFixed(1)+'" rx="1" ry="1.8" fill="#fff" fill-opacity=".55"/></g>';
+      k++;
+    });
+  }
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="presentation">'+
+    '<path d="'+wire+'" fill="none" stroke="#2f5d3f" stroke-width="1.6" stroke-linecap="round"/>'+
+    bulbs+holly(x0,y0,false)+holly(x1,y0,true)+'</svg>';
+}
+if(xmasOn()){document.body.classList.add("xmas");buildGarland();window.addEventListener("resize",buildGarland)}
 render();
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
