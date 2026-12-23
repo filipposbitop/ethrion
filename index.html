@@ -101,12 +101,24 @@ body.xmas .panel::before{content:"";position:absolute;left:14px;right:14px;top:-
   background:
     radial-gradient(circle at 9px 11px,#fff 7px,transparent 7.5px) 0 0/22px 13px round no-repeat,
     linear-gradient(#fff,#fff) 0 8px/100% 5px no-repeat}
+[hidden]{display:none!important}
+.dot{width:11px;height:11px;border-radius:50%;background:#2f7d4f;flex:none;box-shadow:0 0 0 3px #0001}
+.dot.off{background:var(--xgold)}
+.login{position:fixed;inset:0;z-index:40;background:var(--sand);display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.login .box{width:min(100%,380px);display:flex;flex-direction:column;gap:18px}
+.login .brand{justify-content:center;flex:none}
+.login .brand svg{height:72px}
+.login .brand b{font-size:28px}
+.login .brand small{font-size:11px}
+.login h1{margin:0;font-size:20px;font-weight:700;text-align:center}
+.login .err{color:var(--danger);font-weight:700;min-height:1.3em;margin:0;font-size:14px}
 #printArea{display:none}
 @media print{
   @page{size:A4;margin:0}
   html,body{background:#fff;padding:0}
   body::before{display:none}
-  .page,.fab,dialog,.toast{display:none!important}
+  .page,.fab,dialog,.toast,.login{display:none!important}
   #printArea{display:block}
   #printArea img{display:block;width:210mm;height:297mm;page-break-after:always;break-after:page}
   #printArea img:last-child{page-break-after:auto;break-after:auto}
@@ -121,6 +133,7 @@ body.xmas .panel::before{content:"";position:absolute;left:14px;right:14px;top:-
     <svg viewBox="0 0 401.7 878.3" aria-hidden="true"><use href="#leaf"/></svg>
     <div><b>ETHRION</b><small>BASEMENT</small></div>
   </div>
+  <span class="dot" id="syncDot" role="img" hidden></span>
   <button class="btn small" id="btnToday" type="button">Σήμερα</button>
   <button class="btn small" id="btnMenu" type="button" aria-label="Αντίγραφο ασφαλείας">⋯</button>
 </header>
@@ -185,14 +198,31 @@ body.xmas .panel::before{content:"";position:absolute;left:14px;right:14px;top:-
 
 <dialog id="dlgMenu">
   <div class="dlg">
-    <h3>Αντίγραφο ασφαλείας</h3>
-    <p class="hint">Οι κρατήσεις αποθηκεύονται μόνο σε αυτή τη συσκευή. Κατέβασε ένα αντίγραφο κάθε τόσο, ή για να τις περάσεις σε άλλο κινητό.</p>
+    <h3>Μενού</h3>
+    <p class="hint" id="menuHint">Οι κρατήσεις αποθηκεύονται μόνο σε αυτή τη συσκευή. Κατέβασε ένα αντίγραφο κάθε τόσο, ή για να τις περάσεις σε άλλο κινητό.</p>
     <button class="btn" id="bExport" type="button">Λήψη αντιγράφου</button>
     <button class="btn" id="bImport" type="button">Επαναφορά από αντίγραφο</button>
+    <button class="btn" id="bLocalUp" type="button" hidden>Ανέβασμα κρατήσεων αυτού του κινητού</button>
     <input type="file" id="bFile" accept="application/json,.json" hidden>
+    <p class="hint" id="acct" hidden></p>
+    <button class="btn" id="bOut" type="button" hidden>Αποσύνδεση</button>
     <div class="actions"><button class="btn primary" id="mClose" type="button">Κλείσιμο</button></div>
   </div>
 </dialog>
+
+<div class="login" id="login" hidden>
+  <div class="box">
+    <div class="brand"><svg viewBox="0 0 401.7 878.3" aria-hidden="true"><use href="#leaf"/></svg><div><b>ETHRION</b><small>BASEMENT</small></div></div>
+    <p class="hint" id="loginWait" style="text-align:center">Φόρτωση…</p>
+    <form id="loginForm" class="dlg" style="padding:0" hidden>
+      <h1>Σύνδεση</h1>
+      <label for="lEmail">Email<input type="email" id="lEmail" autocomplete="username" required></label>
+      <label for="lPass">Κωδικός<input type="password" id="lPass" autocomplete="current-password" required></label>
+      <p class="err" id="loginMsg" role="alert"></p>
+      <button class="btn primary" id="loginBtn" type="submit">Σύνδεση</button>
+    </form>
+  </div>
+</div>
 
 <div id="printArea"></div>
 
@@ -202,16 +232,21 @@ body.xmas .panel::before{content:"";position:absolute;left:14px;right:14px;top:-
   </defs>
 </svg>
 
+<script src="firebase-config.js"></script>
+<script src="cloud.js"></script>
 <script>
 (function(){
 "use strict";
 var MIN={y:2026,m:0}, MAX={y:2028,m:11};
 var KEY="ethrion_reservations_v1";
 var $=function(id){return document.getElementById(id)};
-var res=[];
-try{res=JSON.parse(localStorage.getItem(KEY)||"[]"); if(!Array.isArray(res))res=[]}catch(e){res=[]}
+var cloud=(window.EthrionCloud&&window.EthrionCloud.configured)?window.EthrionCloud:null;
+function validRec(r){return !!r&&typeof r.id==="string"&&/^\d{4}-\d\d-\d\d$/.test(r.date||"")&&/^\d\d:\d\d$/.test(r.time||"")&&typeof r.name==="string"&&r.name.length>0&&r.name.length<=40&&r.date>="2026-01-01"&&r.date<="2028-12-31"}
+function localRecords(){try{var a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a.filter(validRec):[]}catch(e){return []}}
+var res=cloud?[]:localRecords();
 var storageWarned=false;
 function save(){
+  if(cloud)return;
   try{localStorage.setItem(KEY,JSON.stringify(res))}
   catch(e){ if(!storageWarned){storageWarned=true;toast("Δεν μπορώ να αποθηκεύσω σε αυτό το πρόγραμμα περιήγησης")} }
 }
@@ -277,6 +312,11 @@ $("prev").onclick=function(){view=clampView(view.y,view.m-1);render()};
 $("next").onclick=function(){view=clampView(view.y,view.m+1);render()};
 $("btnToday").onclick=function(){view=clampView(now.getFullYear(),now.getMonth());sel=todayS;render()};
 
+function cloudErr(err){toast(err&&err.code==="permission-denied"?"Δεν έχεις δικαίωμα να αποθηκεύσεις":"Η αποθήκευση απέτυχε. Ξαναδοκίμασε")}
+function saveOne(r){if(cloud){cloud.upsert(r).catch(cloudErr)}else save()}
+function removeOne(id){if(cloud){cloud.remove(id).catch(cloudErr)}else save()}
+function importRecords(list){res=res.concat(list);if(cloud){cloud.upsertMany(list).catch(cloudErr)}else save()}
+
 /* ---- form ---- */
 var editing=null, delArmed=false;
 function openForm(id){
@@ -301,15 +341,16 @@ $("formRes").addEventListener("submit",function(e){
   if(date<"2026-01-01"||date>"2028-12-31"){toast("Η ημερομηνία πρέπει να είναι από 2026 έως 2028");return}
   var o={date:date,time:$("fTime").value,name:$("fName").value.trim(),people:+$("fPeople").value,phone:$("fPhone").value.trim(),notes:$("fNotes").value.trim()};
   if(!o.name||!o.time)return;
-  if(editing){res=res.map(function(r){return r.id===editing?Object.assign({id:editing},o):r})}
-  else{o.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);res.push(o)}
-  save(); sel=date; var p=date.split("-"); view=clampView(+p[0],+p[1]-1);
+  var rec;
+  if(editing){rec=Object.assign({id:editing},o);res=res.map(function(r){return r.id===editing?rec:r})}
+  else{o.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);rec=o;res.push(o)}
+  saveOne(rec); sel=date; var p=date.split("-"); view=clampView(+p[0],+p[1]-1);
   $("dlgRes").close(); render();
 });
 $("btnDelete").onclick=function(){
   if(!editing)return;
   if(!delArmed){delArmed=true;$("btnDelete").textContent="Πάτα ξανά για διαγραφή";return}
-  res=res.filter(function(r){return r.id!==editing});save();$("dlgRes").close();render();
+  var did=editing;res=res.filter(function(r){return r.id!==did});removeOne(did);$("dlgRes").close();render();
 };
 
 /* ---- labels → PDF ---- */
@@ -445,8 +486,8 @@ $("bFile").onchange=function(){
       var data=JSON.parse(rd.result);
       if(!Array.isArray(data))throw new Error("bad");
       var have={};res.forEach(function(r){have[r.id]=1});
-      var add=data.filter(function(r){return r&&r.id&&r.date&&r.time&&r.name&&!have[r.id]});
-      res=res.concat(add);save();render();
+      var add=data.filter(function(r){return validRec(r)&&!have[r.id]});
+      importRecords(add);render();
       $("dlgMenu").close();
       toast(add.length+" κρατήσεις επαναφέρθηκαν");
     }catch(e){toast("Το αρχείο δεν είναι έγκυρο αντίγραφο")}
@@ -495,10 +536,77 @@ function buildGarland(){
     '<path d="'+wire+'" fill="none" stroke="#2f5d3f" stroke-width="1.6" stroke-linecap="round"/>'+
     bulbs+holly(x0,y0,false)+holly(x1,y0,true)+'</svg>';
 }
+/* ---- shared mode (Firebase) ---- */
+var user=null, syncMeta={fromCache:true,pending:false};
+function showLogin(mode){
+  $("login").hidden=(mode==="off");
+  $("loginWait").hidden=(mode!=="wait");
+  $("loginForm").hidden=(mode!=="form");
+}
+function updateSync(){
+  var d=$("syncDot");
+  if(!cloud||!user){d.hidden=true;return}
+  var off=!navigator.onLine||syncMeta.fromCache, label;
+  if(off)label="Εκτός σύνδεσης. Οι αλλαγές θα συγχρονιστούν όταν υπάρχει σύνδεση";
+  else if(syncMeta.pending)label="Συγχρονίζω…";
+  else label="Συγχρονισμένο";
+  d.hidden=false; d.className="dot"+((off||syncMeta.pending)?" off":"");
+  d.title=label; d.setAttribute("aria-label",label);
+  $("acct").hidden=false; $("acct").textContent=user.email+" · "+label;
+}
+function authMsg(err){
+  var c=(err&&err.code)||"";
+  if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-email")return "Λάθος email ή κωδικός.";
+  if(c==="auth/too-many-requests")return "Πολλές προσπάθειες. Περίμενε λίγο και ξαναδοκίμασε.";
+  if(c==="auth/network-request-failed")return "Δεν υπάρχει σύνδεση στο internet. Ξαναδοκίμασε.";
+  return "Η σύνδεση απέτυχε. Ξαναδοκίμασε.";
+}
+function updMigrate(){
+  var show=false;
+  if(cloud&&user){try{show=!localStorage.getItem(KEY+"_migrated")&&localRecords().length>0}catch(e){}}
+  $("bLocalUp").hidden=!show;
+}
+if(cloud){
+  $("menuHint").textContent="Οι κρατήσεις είναι κοινές για όλο το προσωπικό και συγχρονίζονται αυτόματα. Μπορείς να κατεβάσεις ένα αντίγραφο ασφαλείας.";
+  $("loginForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var b=$("loginBtn"); b.disabled=true; $("loginMsg").textContent="";
+    cloud.signIn($("lEmail").value.trim(),$("lPass").value).then(function(){$("lPass").value=""},function(err){$("loginMsg").textContent=authMsg(err)}).then(function(){b.disabled=false});
+  });
+  $("bOut").onclick=function(){$("dlgMenu").close();cloud.signOut()};
+  $("bLocalUp").onclick=function(){
+    var l=localRecords(); if(!l.length)return;
+    toast("Ανεβάζω "+l.length+" κρατήσεις…");
+    cloud.upsertMany(l).then(function(){
+      try{localStorage.setItem(KEY+"_migrated","1")}catch(e){}
+      updMigrate(); toast(l.length+" κρατήσεις ανέβηκαν");
+    }).catch(cloudErr);
+  };
+  window.addEventListener("online",updateSync); window.addEventListener("offline",updateSync);
+  showLogin("wait");
+  try{
+    cloud.start();
+    cloud.onAuth(function(u){
+      user=u; $("bOut").hidden=!u;
+      if(!u){res=[];render();showLogin("form");updateSync();updMigrate();return}
+      showLogin("off");
+      cloud.subscribe(function(list,meta){res=list;syncMeta=meta;render();updateSync()},function(err){
+        if(err&&err.code==="permission-denied"){$("loginMsg").textContent="Αυτός ο λογαριασμός δεν έχει πρόσβαση.";cloud.signOut()}
+        else toast("Πρόβλημα συγχρονισμού");
+      });
+      updMigrate(); updateSync();
+    });
+  }catch(e){showLogin("form");$("loginMsg").textContent="Η ρύθμιση του συγχρονισμού δεν είναι σωστή."}
+}
+
 if(xmasOn()){document.body.classList.add("xmas");buildGarland();window.addEventListener("resize",buildGarland)}
 render();
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
-if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  var hadCtl=!!navigator.serviceWorker.controller, reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(hadCtl&&!reloaded){reloaded=true;location.reload()}});
+  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+}
 })();
 </script>
 </body>
